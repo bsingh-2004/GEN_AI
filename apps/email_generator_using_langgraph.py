@@ -7,6 +7,7 @@ import os
 import uuid
 import smtplib
 from email.mime.multipart import MIMEMultipart
+from email.mime.application import MIMEApplication
 from email.mime.text import MIMEText
  
 from dotenv import load_dotenv
@@ -32,15 +33,18 @@ class EmailState(BaseModel):
     receivers_email: str = Field(description="email address we want to send to")
     tone: str = "professional"
  
-    # ---- written by the LLM ----
+    #  written by the LLM 
     subject: str = ""
     body: str = ""
+
+    attachments: list[dict] = []   # each file is {"name": ..., "data": bytes}
+
  
-    # ---- written at human review ----
+    #  written at human review 
     draft_feedback: str = ""   # what the user wants changed
     decision: str = ""         # "approve" | "revise" | "cancel"
  
-    # ---- final result ----
+    #  final result 
     status: str = ""
  
  
@@ -116,6 +120,14 @@ def send_email(receiver_email: str, subject: str, body: str) -> None:
     message["To"] = receiver_email
     message["Subject"] = subject
     message.attach(MIMEText(body, "plain"))
+
+     # add every uploaded file to the email
+
+    for file in attachments:
+        part = MIMEApplication(file["data"], Name=file["name"])
+        part["Content-Disposition"] = f'attachment; filename="{file["name"]}"'
+        message.attach(part)
+
  
     with smtplib.SMTP("smtp.gmail.com", 587) as server:
         server.starttls()
@@ -224,6 +236,8 @@ st.write("Generate an email using your AI agents.")  ## these are headings for U
  
 receiver = st.text_input("Receiver's Email")  ## takes receiver email from user
 topic = st.text_input("Enter Email Topic")  ## takes topic from user
+attachments: list[dict] = []   # each file is {"name": ..., "data": bytes}
+
  
 if st.button("Generate Email"):  ## when user clicks the generate email button
     if not receiver.strip() or not topic.strip():
