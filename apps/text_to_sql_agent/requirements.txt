@@ -1,0 +1,10 @@
+streamlit
+python-dotenv
+langchain>=1.0
+langchain-groq
+langchain-community
+langgraph
+sqlalchemy
+pymysql
+cryptography
+pandas
